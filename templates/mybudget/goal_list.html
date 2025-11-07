@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}Финансовые цели - Мой Бюджет{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Финансовые цели</h1>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+        Добавить цель
+    </button>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="row">
+    {% for goal in goals %}
+    <div class="col-md-6 mb-4">
+        <div class="card budget-card {% if goal.is_completed %}border-success{% endif %}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h5 class="card-title">{{ goal.name }}</h5>
+                    {% if goal.is_completed %}
+                        <span class="badge bg-success">Выполнено! 🎉</span>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Прогресс:</span>
+                        <span><strong>{{ goal.current_amount }} ₽</strong> из <strong>{{ goal.target_amount }} ₽</strong></span>
+                    </div>
+                    <div class="progress" style="height: 20px;">
+                        <div class="progress-bar progress-bar-goal" role="progressbar"
+                             style="width: {{ goal.progress_percentage }}%;"
+                             aria-valuenow="{{ goal.progress_percentage }}"
+                             aria-valuemin="0" aria-valuemax="100">
+                            {{ goal.progress_percentage|floatformat:1 }}%
+                        </div>
+                    </div>
+                </div>
+
+                {% if goal.deadline %}
+                <p class="card-text">
+                    <small class="text-muted">
+                        Срок: {{ goal.deadline|date:"d.m.Y" }}
+                        {% if goal.deadline < today %}
+                            <span class="text-danger">(Просрочено)</span>
+                        {% endif %}
+                    </small>
+                </p>
+                {% endif %}
+
+                <p class="card-text">
+                    <small class="text-muted">
+                        Создано: {{ goal.created_at|date:"d.m.Y" }}
+                    </small>
+                </p>
+
+                {% if not goal.is_completed %}
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm"
+                            data-bs-toggle="modal" data-bs-target="#updateProgressModal{{ goal.id }}">
+                        Обновить прогресс
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="updateProgressModal{{ goal.id }}" tabindex="-1"
+         aria-labelledby="updateProgressModalLabel{{ goal.id }}" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="updateProgressModalLabel{{ goal.id }}">
+                        Обновить прогресс: {{ goal.name }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="post" action="{% url 'update_goal_progress' goal.id %}">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="current_amount{{ goal.id }}" class="form-label">Текущая сумма</label>
+                            <input type="number" step="0.01" min="0" max="{{ goal.target_amount }}"
+                                   class="form-control" id="current_amount{{ goal.id }}"
+                                   name="current_amount" value="{{ goal.current_amount }}" required>
+                            <div class="form-text">
+                                Целевая сумма: {{ goal.target_amount }} ₽
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                        <button type="submit" class="btn btn-primary">Обновить</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card budget-card">
+            <div class="card-body text-center">
+                <h5 class="card-title">У вас еще нет финансовых целей</h5>
+                <p class="card-text text-muted">Создайте свою первую цель для накопления!</p>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+                    Создать цель
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="modal fade" id="addGoalModal" tabindex="-1" aria-labelledby="addGoalModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addGoalModalLabel">Добавить финансовую цель</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Название цели *</label>
+                        <input type="text" class="form-control" id="name" name="name"
+                               placeholder="Например: Новая машина, Отпуск и т.д." required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="target_amount" class="form-label">Целевая сумма *</label>
+                        <input type="number" step="0.01" min="0.01" class="form-control"
+                               id="target_amount" name="target_amount" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="current_amount" class="form-label">Текущая сумма</label>
+                        <input type="number" step="0.01" min="0" class="form-control"
+                               id="current_amount" name="current_amount" value="0">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="deadline" class="form-label">Срок выполнения (необязательно)</label>
+                        <input type="date" class="form-control" id="deadline" name="deadline">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Создать цель</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -17,10 +17,10 @@ env.bak/
 *.pyo
 *.mo
 db.sqlite3
-media/
-staticfiles/
-static/
-local_settings.py
+#media/
+#staticfiles/
+#static/
+#local_settings.py
 
 # Migrations (можно закомментировать, если хочешь хранить их в репо)
 # */migrations/

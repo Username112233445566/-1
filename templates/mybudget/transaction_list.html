@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}Транзакции - Мой Бюджет{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Транзакции</h1>
+    <a href="{% url 'add_transaction' %}" class="btn btn-primary">Добавить транзакцию</a>
+</div>
+
+<div class="card budget-card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Категория</label>
+                <select name="category" class="form-select">
+                    <option value="">Все категории</option>
+                    {% for category in categories %}
+                    <option value="{{ category.id }}" {% if request.GET.category == category.id|stringformat:"i" %}selected{% endif %}>
+                        {{ category.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Тип</label>
+                <select name="type" class="form-select">
+                    <option value="">Все типы</option>
+                    <option value="income" {% if request.GET.type == 'income' %}selected{% endif %}>Доходы</option>
+                    <option value="expense" {% if request.GET.type == 'expense' %}selected{% endif %}>Расходы</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">С</label>
+                <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">По</label>
+                <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-outline-primary">Применить фильтры</button>
+                <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary">Сбросить</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card budget-card">
+    <div class="card-body">
+        {% if transactions %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Категория</th>
+                        <th>Описание</th>
+                        <th>Сумма</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in transactions %}
+                    <tr>
+                        <td>{{ transaction.date|date:"d.m.Y" }}</td>
+                        <td>
+                            <span class="badge" style="background-color: {{ transaction.category.color }}; color: white;">
+                                {{ transaction.category.name }}
+                            </span>
+                        </td>
+                        <td>{{ transaction.description|default:"-" }}</td>
+                        <td class="{% if transaction.category.type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                            {{ transaction.amount }} ₽
+                        </td>
+                        <td>
+                            <a href="{% url 'edit_transaction' transaction.id %}" class="btn btn-sm btn-outline-primary">✏️</a>
+                            <a href="{% url 'delete_transaction' transaction.id %}" class="btn btn-sm btn-outline-danger">🗑️</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Нет транзакций</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

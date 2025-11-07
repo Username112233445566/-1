@@ -14,7 +14,7 @@ class Category(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=100)
     type = models.CharField(max_length=7, choices=CATEGORY_TYPES)
-    color = models.CharField(max_length=7, default='#3498db')  # Для визуализации
+    color = models.CharField(max_length=7, default='#3498db')
 
     class Meta:
         unique_together = ['user', 'name', 'type']
@@ -71,10 +71,9 @@ class Goal(models.Model):
         return (self.current_amount / self.target_amount) * 100
 
 
-# Модель для отчетов (может генерироваться автоматически)
 class Report(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    period = models.CharField(max_length=20)  # 'monthly', 'yearly', 'custom'
+    period = models.CharField(max_length=20)
     start_date = models.DateField()
     end_date = models.DateField()
     total_income = models.DecimalField(max_digits=10, decimal_places=2, default=0)

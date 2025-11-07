@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Дашборд - Мой Бюджет{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3 mb-4">
+        <div class="card budget-card income">
+            <div class="card-body">
+                <h5 class="card-title">Доходы (мес.)</h5>
+                <h3 class="card-text text-success">{{ monthly_income }} ₽</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card budget-card expense">
+            <div class="card-body">
+                <h5 class="card-title">Расходы (мес.)</h5>
+                <h3 class="card-text text-danger">{{ monthly_expenses }} ₽</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card budget-card">
+            <div class="card-body">
+                <h5 class="card-title">Баланс (мес.)</h5>
+                <h3 class="card-text {% if monthly_balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                    {{ monthly_balance }} ₽
+                </h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card budget-card">
+            <div class="card-body">
+                <h5 class="card-title">Активные цели</h5>
+                <h3 class="card-text text-info">{{ active_goals|length }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card budget-card">
+            <div class="card-body">
+                <h5 class="card-title">Расходы по категориям</h5>
+                <canvas id="categoryChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card budget-card">
+            <div class="card-body">
+                <h5 class="card-title">Доходы и расходы по неделям</h5>
+                <canvas id="weeklyChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card budget-card">
+            <div class="card-body">
+                <h5 class="card-title">Последние транзакции</h5>
+                {% if recent_transactions %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Категория</th>
+                                    <th>Сумма</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in recent_transactions %}
+                                <tr>
+                                    <td>{{ transaction.date|date:"d.m.Y" }}</td>
+                                    <td>{{ transaction.category.name }}</td>
+                                    <td class="{% if transaction.category.type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                                        {{ transaction.amount }} ₽
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <a href="{% url 'transaction_list' %}" class="btn btn-outline-primary btn-sm">Все транзакции</a>
+                {% else %}
+                    <p class="text-muted">Нет транзакций</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card budget-card">
+            <div class="card-body">
+                <h5 class="card-title">Активные цели</h5>
+                {% if active_goals %}
+                    {% for goal in active_goals %}
+                    <div class="mb-3">
+                        <h6>{{ goal.name }}</h6>
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-goal" role="progressbar"
+                                 style="width: {{ goal.progress_percentage }}%"
+                                 aria-valuenow="{{ goal.progress_percentage }}"
+                                 aria-valuemin="0" aria-valuemax="100">
+                                {{ goal.current_amount }} / {{ goal.target_amount }} ₽
+                            </div>
+                        </div>
+                        <small class="text-muted">{{ goal.progress_percentage|floatformat:1 }}% выполнено</small>
+                    </div>
+                    {% endfor %}
+                    <a href="{% url 'goal_list' %}" class="btn btn-outline-primary btn-sm">Все цели</a>
+                {% else %}
+                    <p class="text-muted">Нет активных целей</p>
+                    <a href="{% url 'goal_list' %}" class="btn btn-primary btn-sm">Создать цель</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chartData = {{ chart_data|safe }};
+
+const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+const categoryChart = new Chart(categoryCtx, {
+    type: 'doughnut',
+    data: {
+        labels: chartData.expenses_by_category.map(item => item.category__name),
+        datasets: [{
+            data: chartData.expenses_by_category.map(item => item.total),
+            backgroundColor: [
+                '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+            }
+        }
+    }
+});
+
+const weeklyCtx = document.getElementById('weeklyChart').getContext('2d');
+const weeklyChart = new Chart(weeklyCtx, {
+    type: 'bar',
+    data: {
+        labels: chartData.weekly_data.map(item => item.week),
+        datasets: [
+            {
+                label: 'Доходы',
+                data: chartData.weekly_data.map(item => item.income),
+                backgroundColor: '#28a745'
+            },
+            {
+                label: 'Расходы',
+                data: chartData.weekly_data.map(item => item.expenses),
+                backgroundColor: '#dc3545'
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

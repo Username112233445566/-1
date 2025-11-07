@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Удаление транзакции - Мой Бюджет{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card budget-card">
+            <div class="card-body">
+                <h2 class="card-title text-center text-danger">Удаление транзакции</h2>
+
+                <div class="alert alert-warning">
+                    <h5>Вы уверены, что хотите удалить эту транзакцию?</h5>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h6>Детали транзакции:</h6>
+                        <p><strong>Сумма:</strong> {{ transaction.amount }} ₽</p>
+                        <p><strong>Категория:</strong>
+                            <span class="badge" style="background-color: {{ transaction.category.color }}; color: white;">
+                                {{ transaction.category.name }}
+                            </span>
+                        </p>
+                        <p><strong>Дата:</strong> {{ transaction.date|date:"d.m.Y" }}</p>
+                        {% if transaction.description %}
+                        <p><strong>Описание:</strong> {{ transaction.description }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-danger">Да, удалить</button>
+                        <a href="{% url 'transaction_list' %}" class="btn btn-secondary">Отмена</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

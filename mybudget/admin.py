@@ -1,11 +1,9 @@
-# admin.py
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
 from .models import Category, Transaction, Goal, Report
 
 
-# Inline для отображения связанных объектов
 class CategoryInline(admin.TabularInline):
     model = Category
     extra = 0
@@ -27,7 +25,6 @@ class GoalInline(admin.TabularInline):
     readonly_fields = ['progress_percentage']
 
 
-# Кастомизация UserAdmin для отображения связанных объектов
 class CustomUserAdmin(UserAdmin):
     list_display = ['username', 'email', 'first_name', 'last_name', 'date_joined', 'transaction_count']
     list_filter = ['is_staff', 'is_superuser', 'is_active', 'date_joined']
@@ -39,7 +36,6 @@ class CustomUserAdmin(UserAdmin):
     transaction_count.short_description = 'Кол-во транзакций'
 
 
-# Category Admin
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ['name', 'user', 'type', 'color', 'transaction_count']
@@ -52,7 +48,6 @@ class CategoryAdmin(admin.ModelAdmin):
 
     transaction_count.short_description = 'Кол-во транзакций'
 
-    # Автозаполнение для пользователя (если создаем из админки)
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
         if not request.user.is_superuser:
@@ -60,7 +55,6 @@ class CategoryAdmin(admin.ModelAdmin):
         return form
 
 
-# Transaction Admin
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     list_display = ['user', 'amount', 'category', 'date', 'description_short', 'created_at']
@@ -74,7 +68,6 @@ class TransactionAdmin(admin.ModelAdmin):
 
     description_short.short_description = 'Описание'
 
-    # Группировка полей в форме редактирования
     fieldsets = (
         ('Основная информация', {
             'fields': ('user', 'amount', 'category', 'date')
@@ -93,7 +86,6 @@ class TransactionAdmin(admin.ModelAdmin):
         return form
 
 
-# Goal Admin
 @admin.register(Goal)
 class GoalAdmin(admin.ModelAdmin):
     list_display = ['name', 'user', 'target_amount', 'current_amount', 'progress_bar', 'deadline', 'is_completed']
@@ -143,7 +135,6 @@ class GoalAdmin(admin.ModelAdmin):
         return form
 
 
-# Report Admin
 @admin.register(Report)
 class ReportAdmin(admin.ModelAdmin):
     list_display = ['user', 'period', 'start_date', 'end_date', 'total_income', 'total_expenses', 'balance_display']
@@ -180,7 +171,6 @@ class ReportAdmin(admin.ModelAdmin):
         return form
 
 
-# Действия для админки
 def mark_goals_completed(modeladmin, request, queryset):
     queryset.update(is_completed=True)
 
@@ -194,9 +184,7 @@ def mark_goals_incompleted(modeladmin, request, queryset):
 
 mark_goals_incompleted.short_description = "Отметить выбранные цели как не выполненные"
 
-# Перерегистрируем UserAdmin
 admin.site.unregister(User)
 admin.site.register(User, CustomUserAdmin)
 
-# Добавляем действия к GoalAdmin
 GoalAdmin.actions = [mark_goals_completed, mark_goals_incompleted]
