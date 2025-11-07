@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+venv/
+env/
+.venv/
+ENV/
+env.bak/
+
+# Django
+*.log
+*.pot
+*.pyc
+*.pyo
+*.mo
+db.sqlite3
+media/
+staticfiles/
+static/
+local_settings.py
+
+# Migrations (можно закомментировать, если хочешь хранить их в репо)
+# */migrations/
+
+# IDE / Editors
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+db.sqlite3
+
+# Env variables
+.env
+.env.local
+.env.production
+.env.development
+
+# Pytest / Coverage / Cache
+.coverage
+htmlcov/
+.tox/
+pytest_cache/
+.cache/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Vercel / Deployment
+.vercel/
+build/
+dist/
